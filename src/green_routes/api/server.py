@@ -7,7 +7,8 @@ from math import isfinite
 from pathlib import Path
 from urllib.parse import urlparse
 
-from green_routes.routing.greenery import greenery_routes
+from green_routes.layers.traffic_stress import attach_lts
+from green_routes.routing.greenery import routes_with_lts
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -65,7 +66,7 @@ def create_handler(graph):
                     raise ValueError("Choose walking or cycling.")
                 origin = validate_point(body.get("origin"))
                 destination = validate_point(body.get("destination"))
-                routes = greenery_routes(graph, origin, destination, mode)
+                routes = routes_with_lts(graph, origin, destination, mode)
                 self.send_json(200, routes)
             except (ValueError, UnicodeError, KeyError) as error:
                 self.send_json(400, {"error": str(error)})
@@ -77,11 +78,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--graph", type=Path, default=ROOT / "data/processed/central-bengaluru.dynamic-world.json")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--osm", type=Path, default=ROOT / "data/raw/central-bengaluru.osm.json")
     args = parser.parse_args()
     with args.graph.open(encoding="utf-8") as stream:
         graph = json.load(stream)
     if "greenery" not in graph:
         parser.error("The graph must contain a greenery layer.")
+    with args.osm.open(encoding="utf-8") as stream:
+        graph = attach_lts(graph, json.load(stream))
     server = ThreadingHTTPServer(("127.0.0.1", args.port), create_handler(graph))
     print(f"Green Routes running at http://127.0.0.1:{args.port}", flush=True)
     try:

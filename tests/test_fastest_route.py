@@ -3,6 +3,7 @@ import unittest
 from green_routes.network.osm import build_graph, directions, distance_m
 from green_routes.routing.fastest import fastest_route
 from green_routes.routing.greenery import environmental_routes, greenery_routes
+from green_routes.routing.greenery import routes_with_lts
 
 
 class FastestRouteTests(unittest.TestCase):
@@ -83,3 +84,17 @@ class FastestRouteTests(unittest.TestCase):
         routes = environmental_routes(self.graph, origin, destination, "walk")["features"]
         self.assertEqual([route["properties"]["pm25_ug_m3"] for route in routes], [40, 10])
         self.assertEqual(routes[1]["properties"]["optimized_for"], "air_quality")
+
+    def test_lts_threshold_can_add_a_known_low_stress_route(self):
+        self.graph["greenery"] = {"source": "fixture"}
+        self.graph["lts"] = {"method": "fixture"}
+        for edge in self.graph["segments"]:
+            edge["greenery_fraction"] = 0.5
+            edge["lts"] = {"bike": 4 if edge["way_id"] == 10 else 1}
+        self.graph["lts_nodes"] = {"bike": {"1": 1, "2": 1, "3": 1, "4": 1}, "walk": {}}
+        start, end = (self.graph["nodes"][str(node)] for node in (1, 2))
+        routes = routes_with_lts(self.graph, start, end, "bike")["features"]
+        alternative = next(r["properties"] for r in routes if r["properties"]["optimized_for"] == "traffic_stress")
+        self.assertEqual(alternative["lts_threshold"], 1)
+        self.assertEqual(alternative["lts_max_segment"], 1)
+        self.assertTrue(alternative["lts_intersections_evaluated"])

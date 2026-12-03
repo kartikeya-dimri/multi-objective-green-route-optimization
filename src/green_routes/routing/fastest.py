@@ -41,7 +41,7 @@ class NoRouteError(ValueError):
     """The eligible graph has no path between the requested endpoints."""
 
 
-def quickest_path(adjacency, start, target, speed_mps, sensitivity=0, penalty=None):
+def quickest_path(adjacency, start, target, speed_mps, sensitivity=0, penalty=None, permitted=None):
     """Return the ordered nodes and legs of a least-cost path."""
     arrivals = {start: 0.0}
     previous = {}
@@ -53,6 +53,8 @@ def quickest_path(adjacency, start, target, speed_mps, sensitivity=0, penalty=No
         if node == target:
             break
         for neighbor, segment, length in adjacency[node]:
+            if permitted and not permitted(node, neighbor, segment):
+                continue
             cost = length / speed_mps
             if sensitivity:
                 environmental_penalty = penalty(segment)

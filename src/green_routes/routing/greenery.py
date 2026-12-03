@@ -108,3 +108,60 @@ def environmental_routes(graph, origin, destination, mode, metrics=None):
 
 def greenery_routes(graph, origin, destination, mode):
     return environmental_routes(graph, origin, destination, mode, ("greenery",))
+
+
+def routes_with_lts(graph, origin, destination, mode):
+    """Include routes meeting an LTS cap when every relevant input is known."""
+    result = greenery_routes(graph, origin, destination, mode)
+    adjacency, endpoints, nodes, snaps = request_network(graph, origin, destination, mode)
+    speed = graph["config"]["speed_kmh"][mode] / 3.6
+    retained = result["features"]
+    fastest_duration = retained[0]["properties"]["duration_seconds"]
+    known_signatures = {tuple(feature["properties"]["segment_ids"]) for feature in retained}
+
+    segment_lookup = {edge["id"]: edge for edge in graph["segments"]}
+    for feature in retained:
+        ids = feature["properties"]["segment_ids"]
+        scores = [segment_lookup[edge]["lts"][mode] for edge in ids]
+        # Existing route features contain segment IDs but not partial snapped lengths.
+        feature["properties"]["lts_segment_coverage"] = round(sum(s is not None for s in scores) / len(scores), 3) if scores else 0
+        feature["properties"]["lts_max_segment"] = max(scores) if scores and None not in scores else None
+        feature["properties"]["lts_intersections_evaluated"] = False
+
+    if len(retained) < MAX_ALTERNATIVES + 1:
+        for threshold in (1, 2, 3, 4):
+            def permitted(node, neighbor, segment):
+                score = segment["lts"][mode]
+                if score is None or score > threshold:
+                    return False
+                if node in endpoints or node < 0:
+                    return True
+                node_scores = graph["lts_nodes"][mode]
+                if mode == "walk" and str(node) not in node_scores:
+                    return True
+                junction = node_scores.get(str(node))
+                return junction is not None and junction <= threshold
+            try:
+                path, legs, duration = quickest_path(adjacency, *endpoints, speed, permitted=permitted)
+            except NoRouteError:
+                continue
+            signature = tuple(segment["id"] for segment, _ in legs)
+            if signature in known_signatures:
+                continue
+            feature = route_feature(graph, mode, nodes, snaps, path, legs, duration)
+            durations = [length / speed for _, length in legs]
+            green = [segment.get("greenery_fraction") for segment, _ in legs]
+            feature["properties"].update({
+                "label": f"Alternative {len(retained)}", "extra_minutes": round((duration - fastest_duration) / 60, 3),
+                "greenery_percent": round(sum(x*t for x,t in zip(green, durations)) / duration * 100, 2)
+                                    if duration and None not in green else None,
+                "optimized_for": "traffic_stress", "lts_threshold": threshold,
+                "lts_segment_coverage": 1.0, "lts_max_segment": max((segment["lts"][mode] for segment, _ in legs), default=None),
+                "lts_intersections_evaluated": True,
+            })
+            retained.append(feature)
+            known_signatures.add(signature)
+            if len(retained) >= MAX_ALTERNATIVES + 1:
+                break
+    result["lts"] = graph["lts"]
+    return result

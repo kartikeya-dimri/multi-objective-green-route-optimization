@@ -14,6 +14,16 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000), click a starting point and 
 
 Greenery is the time-weighted share of vegetation cover within 25 m of route segments, estimated from Dynamic World satellite imagery. Routes use fixed travel speeds and mapped access, so travel times are estimates.
 
+## Traffic stress research integration
+
+This branch integrates the decision tables from [LTS-OSM](https://github.com/mbonsma/LTS-OSM) for cycling and the 2024 [Pedestrian Level of Traffic Stress report](https://rosap.ntl.bts.gov/view/dot/77204/dot_77204_DS1.pdf#page=32) for walking. The server enriches the greenery graph from `data/raw/central-bengaluru.osm.json` at startup. The route cards report the percentage of constituent segments with a score. A maximum segment score is shown only when all segments in the route are classified. The route API identifies whether crossings were evaluated.
+
+The cycling classifier applies the repository's mixed-traffic rules, source rule order, facility branches, and intersection maximum rule where required inputs are available. It treats missing speed, lane count, facility width, and parking information as unknown, rather than applying the upstream implementation's regional defaults. It also leaves side-specific separated tracks unclassified until the direction of travel can be established. The pedestrian classifier implements report Tables 4–13, including the minimum crossing score for inaccessible curb ramps. A posted `maxspeed` is used as an estimate of prevailing speed when present. The report's effective sidewalk, shoulder and buffer widths, traffic volume, and crossing treatments are needed for many table entries. Generic OSM `width` is not treated as sidewalk width. When sidewalk sides or crossing inputs are ambiguous, scores remain unknown.
+
+For alternatives, Dijkstra searches for the fastest path within each LTS threshold from 1 through 4, including classified bicycle intersection nodes and classified pedestrian crossing nodes. It only offers a traffic-stress alternative when its required segment and crossing scores are available. This threshold approach is a project routing choice. The reports provide facility scores rather than a travel-time penalty. Existing fastest and greenery routes remain available and disclose incomplete LTS coverage. The crossing evaluator accepts explicit inputs, but pedestrian crossing tags in this extract do not supply enough detail to classify them. Routes shown from the existing greenery search do not have a full intersection evaluation.
+
+In the current central Bengaluru extract, **891 of 4,957 cycling segments** and **0 of 8,235 walking segments** have sufficient mapped inputs under these conservative rules. These are segment counts, not lengths. Consequently, a trip may have no fully classified low-stress route. The results are research prototypes and have not been validated against Bengaluru field conditions. The upstream code contains some differences between executable conditions and rule descriptions. This branch follows the executable conditions where implemented and keeps unavailable inputs unscored.
+
 ## Proposed architecture
 
 ```mermaid

@@ -88,11 +88,18 @@ function showRoutes(collection) {
     stats[0].textContent = `${(p.distance_m / 1000).toFixed(2)} km`;
     stats[1].textContent = green;
     stats[2].textContent = extra;
+    const lts = document.createElement('span');
+    const coverage = Math.round(100 * p.lts_segment_coverage);
+    lts.textContent = p.lts_max_segment == null ? `LTS ${coverage}% of segments scored` : `Segment LTS ≤${p.lts_max_segment}`;
+    card.querySelector('.route-stats').append(lts);
     card.addEventListener('click', () => selectRoute(index));
     routeList.append(card);
   });
   document.querySelector('#route-count').textContent = `${routes.length} ${routes.length === 1 ? 'ROUTE' : 'ROUTES'}`;
   document.querySelector('#results').hidden = false;
+  if (routes.some(route => !route.properties.lts_intersections_evaluated)) {
+    setMessage('Traffic stress is incomplete where road or crossing data are missing. Coverage is the percentage of route segments scored.');
+  }
   selectRoute(0);
   const visible = L.geoJSON(collection);
   const routeBounds = visible.getBounds();
