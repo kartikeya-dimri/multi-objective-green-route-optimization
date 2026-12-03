@@ -1,0 +1,206 @@
+<div id="bengaluru-route-planner" aria-label="Bengaluru route planner concept">
+  <header class="br-header">
+    <div class="br-brand">
+      <span class="br-brand-icon"><i data-lucide="route" aria-hidden="true"></i></span>
+      <h1>Bengaluru Green Routes</h1>
+    </div>
+  </header>
+
+  <div class="br-layout">
+    <form class="br-plan" aria-label="Plan a sample trip">
+      <h2>Plan a trip</h2>
+      <div class="br-trip">
+        <label for="br-from"><span class="br-origin">A</span> From</label>
+        <input id="br-from" value="Cubbon Park Metro" readonly>
+        <label for="br-to"><span class="br-destination">B</span> To</label>
+        <input id="br-to" value="Richmond Circle" readonly>
+      </div>
+
+      <fieldset class="br-mode">
+        <legend>Travel mode</legend>
+        <div>
+          <label><input type="radio" name="br-mode" value="walk" checked><i data-lucide="footprints" aria-hidden="true"></i> Walk</label>
+          <label><input type="radio" name="br-mode" value="cycle"><i data-lucide="bike" aria-hidden="true"></i> Cycle</label>
+        </div>
+      </fieldset>
+    </form>
+
+    <section class="br-results" aria-labelledby="br-results-title">
+      <div class="br-results-heading">
+        <h2 id="br-results-title">Compare routes</h2>
+        <span>Illustrative routes and values</span>
+      </div>
+
+      <figure class="br-preview" aria-label="Schematic of the fastest route and alternatives">
+        <svg viewBox="0 0 600 150" aria-hidden="true">
+          <defs>
+            <pattern id="br-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" class="br-dot"></circle>
+            </pattern>
+          </defs>
+          <rect width="600" height="150" fill="url(#br-dots)"></rect>
+          <g id="br-route-lines"></g>
+        </svg>
+        <span class="br-point-label br-point-a" aria-hidden="true">A</span>
+        <span class="br-point-label br-point-b" aria-hidden="true">B</span>
+        <figcaption id="br-selection" role="status"></figcaption>
+      </figure>
+
+      <table class="br-table" aria-label="Route options compared with the fastest route">
+        <thead>
+          <tr>
+            <th scope="col">Route</th>
+            <th scope="col">Time</th>
+            <th scope="col">Vegetation</th>
+            <th scope="col">Est. PM₂.₅ <span>(µg/m³)</span></th>
+          </tr>
+        </thead>
+        <tbody id="br-route-options"></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<style>
+  #bengaluru-route-planner {
+    color-scheme: light dark;
+    --br-bg: light-dark(#fbfcfa, #151e1b);
+    --br-panel: light-dark(#eff4ef, #1b2924);
+    --br-paper: light-dark(#fff, #13201a);
+    --br-ink: light-dark(#172520, #e8f2eb);
+    --br-caption: light-dark(#4e6359, #acc4b7);
+    --br-rule: light-dark(#cedbd2, #40564a);
+    --br-accent: light-dark(#11654d, #8de0c0);
+    --br-wash: light-dark(#e7f2ea, #193e31);
+    background: var(--br-bg);
+    color: var(--br-ink);
+    font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    border: 1px solid var(--br-rule);
+    border-radius: 15px;
+  }
+  #bengaluru-route-planner *, #bengaluru-route-planner *::before { box-sizing: border-box; }
+  #bengaluru-route-planner h1, #bengaluru-route-planner h2, #bengaluru-route-planner p, #bengaluru-route-planner figure { margin: 0; }
+  #bengaluru-route-planner h1 { font-size: 17px; font-weight: 650; }
+  #bengaluru-route-planner h2 { font-size: 20px; font-weight: 650; letter-spacing: -.025em; }
+  #bengaluru-route-planner .br-header, #bengaluru-route-planner .br-brand { display: flex; align-items: center; }
+  #bengaluru-route-planner .br-header { padding: 14px 20px; border-bottom: 1px solid var(--br-rule); }
+  #bengaluru-route-planner .br-brand { gap: 10px; }
+  #bengaluru-route-planner .br-brand-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--br-wash); color: var(--br-accent); flex-shrink: 0; }
+  #bengaluru-route-planner .br-results-heading span { font-size: 12px; color: var(--br-caption); }
+  #bengaluru-route-planner .br-layout { display: grid; grid-template-columns: minmax(228px, .7fr) minmax(0, 1.55fr); }
+  #bengaluru-route-planner .br-plan { display: grid; gap: 16px; align-content: start; padding: 20px; background: var(--br-panel); border-right: 1px solid var(--br-rule); border-radius: 0 0 0 14px; }
+  #bengaluru-route-planner .br-trip { display: grid; gap: 6px; min-width: 0; }
+  #bengaluru-route-planner label, #bengaluru-route-planner legend { font-size: 13px; font-weight: 600; }
+  #bengaluru-route-planner .br-trip label { display: flex; align-items: center; gap: 6px; }
+  #bengaluru-route-planner .br-trip label:nth-of-type(2) { margin-top: 4px; }
+  #bengaluru-route-planner .br-origin, #bengaluru-route-planner .br-destination { display: inline-grid; place-items: center; width: 18px; height: 18px; background: var(--br-wash); border-radius: 50%; color: var(--br-accent); font-size: 11px; }
+  #bengaluru-route-planner .br-trip input { width: 100%; min-width: 0; min-height: 38px; padding: 6px 10px; border: 1px solid var(--br-rule); border-radius: 8px; background: var(--br-paper); color: var(--br-ink); font: inherit; }
+  #bengaluru-route-planner .br-mode { margin: 0; padding: 0; border: 0; min-width: 0; }
+  #bengaluru-route-planner .br-mode legend { margin-bottom: 6px; }
+  #bengaluru-route-planner .br-mode > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #bengaluru-route-planner .br-mode label { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 4px; border: 1px solid var(--br-rule); border-radius: 8px; background: var(--br-paper); }
+  #bengaluru-route-planner .br-mode input { margin: 0; accent-color: var(--br-accent); }
+  #bengaluru-route-planner .br-mode label:has(input:checked) { background: var(--br-wash); border-color: var(--br-accent); color: var(--br-accent); }
+  #bengaluru-route-planner .br-results { padding: 20px; min-width: 0; }
+  #bengaluru-route-planner .br-results-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
+  #bengaluru-route-planner .br-preview { display: grid; position: relative; overflow: hidden; background: var(--br-wash); border-radius: 10px; }
+  #bengaluru-route-planner .br-preview > svg { display: block; width: 100%; aspect-ratio: 4 / 1; }
+  #bengaluru-route-planner .br-dot { fill: var(--br-rule); }
+  #bengaluru-route-planner .br-path { fill: none; stroke: var(--br-caption); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  #bengaluru-route-planner .br-fastest { stroke-dasharray: 5 5; }
+  #bengaluru-route-planner .br-path.is-active { stroke: var(--br-accent); stroke-width: 4px; }
+  #bengaluru-route-planner .br-point-label { display: grid; place-items: center; position: absolute; top: 15.6667cqw; width: 22px; height: 22px; transform: translate(-50%, -50%); border: 1px solid var(--br-accent); border-radius: 50%; background: var(--br-paper); color: var(--br-accent); font-size: 11px; font-weight: 650; }
+  #bengaluru-route-planner .br-preview { container-type: inline-size; }
+  #bengaluru-route-planner .br-point-a { left: 7%; }
+  #bengaluru-route-planner .br-point-b { left: 93%; }
+  #bengaluru-route-planner figcaption { padding: 6px 10px 10px; text-align: center; font-size: 12px; color: var(--br-ink); }
+  #bengaluru-route-planner .br-table { width: 100%; border-collapse: collapse; margin-top: 13px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #bengaluru-route-planner .br-table th, #bengaluru-route-planner .br-table td { border-bottom: 1px solid var(--br-rule); padding: 8px 4px; text-align: left; vertical-align: middle; }
+  #bengaluru-route-planner .br-table thead th { font-weight: 550; color: var(--br-caption); }
+  #bengaluru-route-planner .br-table label { display: flex; align-items: center; gap: 5px; font-weight: 500; }
+  #bengaluru-route-planner .br-table label input { margin: 0; accent-color: var(--br-accent); }
+  #bengaluru-route-planner .br-table tbody tr:has(input:checked) { background: var(--br-wash); }
+  #bengaluru-route-planner .br-table td span, #bengaluru-route-planner .br-table thead span { display: block; color: var(--br-caption); font-size: 12px; white-space: nowrap; }
+  @media (max-width: 650px) {
+    #bengaluru-route-planner .br-layout { grid-template-columns: 1fr; }
+    #bengaluru-route-planner .br-plan { border-right: 0; border-bottom: 1px solid var(--br-rule); border-radius: 0; }
+    #bengaluru-route-planner .br-header, #bengaluru-route-planner .br-plan, #bengaluru-route-planner .br-results { padding: 13px; }
+  }
+  @media (pointer: coarse) {
+    #bengaluru-route-planner .br-mode label, #bengaluru-route-planner .br-table label { min-height: 44px; }
+  }
+</style>
+
+<script>
+  (() => {
+    const planner = document.getElementById('bengaluru-route-planner');
+    const get = (id) => planner.querySelector(`#br-${id}`);
+    const lines = get('route-lines');
+    const options = get('route-options');
+    const routes = [
+      { walk: 16, cycle: 7, green: 18, air: 41, path: 'M 42 94 H 558' },
+      { walk: 17, cycle: 8, green: 36, air: 32, path: 'M 42 94 H 113 Q 130 94 145 104 L 164 116 Q 177 125 193 125 H 405 Q 427 125 440 114 L 452 104 Q 463 94 484 94 H 558' },
+      { walk: 20, cycle: 10, green: 52, air: 35, path: 'M 42 94 H 101 Q 120 94 130 76 L 143 52 Q 151 38 172 38 H 398 Q 419 38 430 52 L 453 80 Q 464 94 483 94 H 558' },
+      { walk: 21, cycle: 11, green: 32, air: 20, path: 'M 42 94 H 80 Q 101 94 115 65 L 129 37 Q 140 18 161 18 H 443 Q 465 18 478 43 L 495 76 Q 505 94 528 94 H 558' },
+    ];
+    const sensitivities = [1, 2, 8];
+    const penalties = {
+      green: (route) => 1 - route.green / 100,
+      air: (route) => route.air / 50,
+    };
+    const routeName = (index) => index === 0 ? 'Fastest' : `Alternative ${index}`;
+    const delta = (value, unit) => value === 0
+      ? ''
+      : `<span>${value > 0 ? '+' : '−'}${Math.abs(value)}${unit}</span>`;
+    let routeOptions;
+
+    function selectRoute(index) {
+      const route = routeOptions[index];
+      const paths = lines.querySelectorAll('.br-path');
+      for (const path of paths) {
+        path.classList.toggle('is-active', Number(path.dataset.index) === index);
+      }
+      lines.append(get(`path-${index}`));
+      get('selection').textContent = `${routeName(index)} · ${route.time} min`;
+    }
+
+    function showRoutes() {
+      const mode = planner.querySelector('input[name="br-mode"]:checked').value;
+      const leastCostRoute = (cost) => routes.reduce((best, route) => cost(route) < cost(best) ? route : best);
+      const fastest = leastCostRoute((route) => route[mode]);
+      // Each example route has a single penalty representing all its segments.
+      const alternatives = Object.values(penalties).flatMap((penalty) => {
+        return sensitivities.map((weight) => {
+          const travelCost = (route) => route[mode] * (1 + weight * penalty(route));
+          return leastCostRoute(travelCost);
+        });
+      });
+      routeOptions = [...new Set([fastest, ...alternatives])]
+        .sort((a, b) => a[mode] - b[mode])
+        .map((route) => ({ ...route, time: route[mode] }));
+
+      options.innerHTML = routeOptions.map((route, index) => `
+        <tr>
+          <th scope="row">
+            <label><input type="radio" name="br-route-choice" value="${index}" ${index === 0 ? 'checked' : ''}> ${routeName(index)}</label>
+          </th>
+          <td>${route.time} min${delta(route.time - fastest[mode], ' min')}</td>
+          <td>${route.green}%${delta(route.green - fastest.green, ' pp')}</td>
+          <td>${route.air}${delta(route.air - fastest.air, '')}</td>
+        </tr>`).join('');
+      lines.innerHTML = routeOptions.map((route, index) => `
+        <path id="br-path-${index}" class="br-path ${index === 0 ? 'br-fastest' : ''}" data-index="${index}" d="${route.path}"></path>`).join('');
+      selectRoute(0);
+    }
+
+    planner.querySelector('form').addEventListener('submit', (event) => event.preventDefault());
+    planner.addEventListener('change', (event) => {
+      if (event.target.name === 'br-route-choice') {
+        selectRoute(Number(event.target.value));
+      } else {
+        showRoutes();
+      }
+    });
+    showRoutes();
+  })();
+</script>
