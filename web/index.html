@@ -18,13 +18,19 @@
     <section class="sidebar" aria-label="Route planner">
       <div class="intro"><div class="eyebrow">EXPLORE YOUR CITY</div><h1>Take the<br><em>greener way.</em></h1><p>Compare walking and cycling routes by travel time and the greenery around you.</p></div>
       <form id="route-form">
-        <div class="section-heading"><h2>Plan your route</h2><span>SELECT ON MAP</span></div>
+        <div class="section-heading"><h2>Plan your route</h2><span>MAP OR COORDINATES</span></div>
         <div class="location-box">
           <button type="button" class="location active" id="origin-button"><span class="point origin-point">A</span><span><small>STARTING POINT</small><strong id="origin-label">Choose starting point</strong></span><span class="crosshair">⌖</span></button>
           <div class="location-divider"></div>
           <button type="button" class="location" id="destination-button"><span class="point destination-point">B</span><span><small>DESTINATION</small><strong id="destination-label">Choose destination</strong></span><span class="crosshair">⌖</span></button>
         </div>
         <p class="hint" id="map-hint">Click the map to choose your starting point.</p>
+        <div class="coordinates">
+          <h3>Enter coordinates</h3>
+          <p>Latitude, longitude — select Set after entering each point.</p>
+          <div class="coordinate-row"><label for="origin-coordinates">Starting point</label><div><input id="origin-coordinates" type="text" placeholder="12.97721, 77.59000" autocomplete="off"><button type="button" id="origin-set">Set</button></div></div>
+          <div class="coordinate-row"><label for="destination-coordinates">Destination</label><div><input id="destination-coordinates" type="text" placeholder="12.98074, 77.59843" autocomplete="off"><button type="button" id="destination-set">Set</button></div></div>
+        </div>
         <fieldset><legend>Travel by</legend><div class="mode-switch"><label><input type="radio" name="mode" value="walk" checked><span>↟ &nbsp; Walking</span></label><label><input type="radio" name="mode" value="bike"><span>♧ &nbsp; Cycling</span></label></div></fieldset>
         <button id="find-button" class="primary" type="submit" disabled>Find routes <span>↗</span></button>
       </form>

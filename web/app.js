@@ -38,6 +38,7 @@ function clearRoutes() {
 function setPoint(which, latlng) {
   clearRoutes();
   endpoints[which] = [latlng.lng, latlng.lat];
+  document.querySelector(`#${which}-coordinates`).value = `${Number(latlng.lat.toFixed(7))}, ${Number(latlng.lng.toFixed(7))}`;
   document.querySelector(`#${which}-label`).textContent = `${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}`;
   if (markers[which]) map.removeLayer(markers[which]);
   const icon = L.divIcon({ className: `map-marker ${which}`, html: which === 'origin' ? 'A' : 'B', iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -118,6 +119,27 @@ async function initialize() {
   });
   document.querySelector('#origin-button').addEventListener('click', () => setChoosing('origin'));
   document.querySelector('#destination-button').addEventListener('click', () => setChoosing('destination'));
+  for (const which of ['origin', 'destination']) {
+    const input = document.querySelector(`#${which}-coordinates`);
+    input.addEventListener('input', () => {
+      endpoints[which] = null;
+      if (markers[which]) { map.removeLayer(markers[which]); delete markers[which]; }
+      document.querySelector(`#${which}-label`).textContent = which === 'origin' ? 'Choose starting point' : 'Choose destination';
+      clearRoutes();
+    });
+    document.querySelector(`#${which}-set`).addEventListener('click', () => {
+      const parts = input.value.split(',').map(part => part.trim());
+      const numbers = parts.map(Number);
+      if (parts.length !== 2 || parts.some(part => !part) || numbers.some(number => !Number.isFinite(number))) {
+        setMessage('Enter coordinates as latitude, longitude (for example, 12.97721, 77.59000).');
+        return;
+      }
+      const point = L.latLng(numbers[0], numbers[1]);
+      if (!bounds.contains(point)) { setMessage('Choose a point inside the outlined study area.'); return; }
+      setPoint(which, point);
+      map.panTo(point);
+    });
+  }
   form.querySelectorAll('input[name="mode"]').forEach(input => input.addEventListener('change', clearRoutes));
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
