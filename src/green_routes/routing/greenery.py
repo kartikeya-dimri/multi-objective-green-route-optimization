@@ -10,18 +10,26 @@ METRICS = {
     "greenery": ("greenery_fraction", "greenery_percent", 100, None),
     "temperature": ("surface_temperature_c", "surface_temperature_c", 1, "temperature_penalty"),
     "air_quality": ("pm25_ug_m3", "pm25_ug_m3", 1, "pm25_penalty"),
+    "traffic_stress": ("traffic_stress", "traffic_stress_mean", 1, None),
 }
 
 
-def edge_penalty(segment, metric):
+def edge_value(segment, metric, mode):
+    value = segment.get(METRICS[metric][0])
+    return value.get(mode) if metric == "traffic_stress" and isinstance(value, dict) else value
+
+
+def edge_penalty(segment, metric, mode):
     field, _, _, penalty_field = METRICS[metric]
     if penalty_field:
         return segment.get(penalty_field)
-    greenery = segment.get(field)
-    return None if greenery is None else 1 - greenery
+    value = edge_value(segment, metric, mode)
+    if value is None:
+        return None
+    return (value - 1) / 3 if metric == "traffic_stress" else 1 - value
 
 
-def summarize(path, legs, duration, speed_mps, sensitivity, optimized_for, metrics):
+def summarize(path, legs, duration, speed_mps, sensitivity, optimized_for, metrics, mode):
     signature = tuple((segment["id"], start, end) for (segment, _), start, end in zip(legs, path, path[1:]))
     street_lengths = {
         (segment_id, min(start, end), max(start, end)): length
@@ -31,8 +39,8 @@ def summarize(path, legs, duration, speed_mps, sensitivity, optimized_for, metri
     penalties = {}
     for metric in metrics:
         raw_field, display_field, factor, _ = METRICS[metric]
-        raw = [segment.get(raw_field) for segment, _ in legs]
-        contributions = [edge_penalty(segment, metric) for segment, _ in legs]
+        raw = [edge_value(segment, metric, mode) for segment, _ in legs]
+        contributions = [edge_penalty(segment, metric, mode) for segment, _ in legs]
         times = [length / speed_mps for _, length in legs]
         values[display_field] = (sum(value * t for value, t in zip(raw, times)) * factor / duration
                                  if duration and None not in raw else None)
@@ -68,16 +76,16 @@ def environmental_routes(graph, origin, destination, mode, metrics=None):
     routing_metrics = tuple(metric for metric in metrics if graph[metric].get("routing_enabled", True))
     adjacency, endpoints, nodes, snaps = request_network(graph, origin, destination, mode)
     speed_mps = graph["config"]["speed_kmh"][mode] / 3.6
-    fastest = summarize(*quickest_path(adjacency, *endpoints, speed_mps), speed_mps, 0, None, metrics)
+    fastest = summarize(*quickest_path(adjacency, *endpoints, speed_mps), speed_mps, 0, None, metrics, mode)
     candidates = {fastest["signature"]: fastest}
     for metric in routing_metrics:
         for sensitivity in SENSITIVITIES:
             try:
                 path, legs, duration = quickest_path(adjacency, *endpoints, speed_mps, sensitivity,
-                                                     lambda segment: edge_penalty(segment, metric))
+                                                     lambda segment: edge_penalty(segment, metric, mode))
             except NoRouteError:
                 break
-            route = summarize(path, legs, duration, speed_mps, sensitivity, metric, metrics)
+            route = summarize(path, legs, duration, speed_mps, sensitivity, metric, metrics, mode)
             candidates.setdefault(route["signature"], route)
 
     retained = [fastest]

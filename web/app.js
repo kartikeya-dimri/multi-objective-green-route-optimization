@@ -88,12 +88,22 @@ function showRoutes(collection) {
     stats[0].textContent = `${(p.distance_m / 1000).toFixed(2)} km`;
     stats[1].textContent = green;
     stats[2].textContent = extra;
+    const stress = document.createElement('span');
+    stress.textContent = p.traffic_stress_mean == null ? 'Stress unavailable' : `Stress ${p.traffic_stress_mean.toFixed(1)}/4`;
+    card.querySelector('.route-stats').append(stress);
     card.addEventListener('click', () => selectRoute(index));
     routeList.append(card);
   });
   document.querySelector('#route-count').textContent = `${routes.length} ${routes.length === 1 ? 'ROUTE' : 'ROUTES'}`;
   document.querySelector('#results').hidden = false;
   selectRoute(0);
+  const props = routes[0].properties;
+  const longSnaps = [];
+  if (props.origin_snap_m >= 25) longSnaps.push(`start ${Math.round(props.origin_snap_m)} m`);
+  if (props.destination_snap_m >= 25) longSnaps.push(`destination ${Math.round(props.destination_snap_m)} m`);
+  if (longSnaps.length) {
+    setMessage(`Route starts and ends on the nearest eligible mapped streets (${longSnaps.join(', ')} away). Access from your selected points is not included in the route or travel time.`);
+  }
   const visible = L.geoJSON(collection);
   const routeBounds = visible.getBounds();
   for (const marker of Object.values(markers)) routeBounds.extend(marker.getLatLng());

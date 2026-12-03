@@ -2,5 +2,5 @@
   "name": "Central Bengaluru",
   "bounds": {"south": 12.965, "west": 77.579, "north": 12.985, "east": 77.606},
   "speed_kmh": {"walk": 4.5, "bike": 15},
-  "max_snap_distance_m": 100
+  "max_snap_distance_m": 200
 }

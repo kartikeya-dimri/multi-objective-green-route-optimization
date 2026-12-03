@@ -2,6 +2,8 @@
 
 from math import asin, cos, radians, sin, sqrt
 
+from green_routes.layers.traffic_stress import TAG_KEYS
+
 
 MODES = {"walk": "foot", "bike": "bicycle"}
 ROAD_CLASSES = {
@@ -123,6 +125,7 @@ def build_graph(osm, config):
             segments.append({
                 "id": f"{way['id']}:{index}", "way_id": way["id"], "start": start, "end": end,
                 "length_m": length, "modes": modes, "highway": highway, "name": tags.get("name"),
+                "traffic_tags": {key: tags[key] for key in TAG_KEYS if key in tags},
             })
 
     if not segments:

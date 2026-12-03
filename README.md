@@ -4,7 +4,7 @@ This GIS project compares walking and cycling routes in a selected area of Benga
 
 ## Run the greenery route planner
 
-The interactive prototype currently supports walking, cycling, travel time, and Dynamic World greenery in central Bengaluru. Run it from the project directory with Python 3.10 or later:
+The interactive prototype supports walking and cycling routes using travel time, Dynamic World greenery, and estimated traffic stress in central Bengaluru. Run it from the project directory with Python 3.10 or later:
 
 ```sh
 PYTHONPATH=src python3 -B -m green_routes.api.server
@@ -12,7 +12,15 @@ PYTHONPATH=src python3 -B -m green_routes.api.server
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000), click a starting point and destination inside the outlined area, choose walking or cycling, and select **Find routes**. Select a route card to highlight it on the map. Press Ctrl+C in the terminal to stop the server. The map tiles and Leaflet library require internet access. The current graph is stored in `data/processed/central-bengaluru.dynamic-world.json`; the Step 1 and Step 2 commands below describe how to rebuild it if the local data are missing.
 
-Greenery is the time-weighted share of vegetation cover within 25 m of route segments, estimated from Dynamic World satellite imagery. Routes use fixed travel speeds and mapped access, so travel times are estimates.
+Greenery is the time-weighted share of vegetation cover within 25 m of route segments, estimated from Dynamic World satellite imagery. Traffic stress is the time-weighted mean of provisional segment scores from 1 to 4. Routes use fixed travel speeds and mapped access, so travel times are estimates. The server also reads `data/raw/central-bengaluru.osm.json` to attach infrastructure tags to previously built graphs.
+
+## Traffic stress scoring
+
+Traffic stress is a preliminary Bengaluru adaptation inspired by bicycle Level of Traffic Stress methods. Separate walking and cycling scores use OSM highway, lanes, speed limit, and mapped sidewalks or cycleways. The starting road-class scores are 1 for paths and pedestrian-priority streets, 2 for residential and service streets, 3 for tertiary and secondary roads, and 4 for primary and trunk roads. Three mapped lanes raise the minimum to 3 and four or more to 4. Speeds above 30 km/h raise the minimum to 3 and speeds above 50 km/h to 4. When speed is absent, the pilot assumes 70 km/h for motorways, 60 for trunk, 50 for primary, 40 for secondary, 30 for tertiary, unclassified and residential, 20 for service, and 10 for living streets. Values are assumptions for classification, not measured speeds. Footway crossings receive 3 pending intersection assessment.
+
+An explicitly mapped sidewalk reduces walking stress by one level, with a minimum of 2 on roadways. For cycling, a cycle track explicitly mapped on both sides caps stress at 2 and bike lanes explicitly mapped on both sides reduce stress by one level with a minimum of 2. Side-specific cycleway tags do not currently reduce the score because the graph stores one score per segment and mode, and the facility might be unavailable in the direction of travel. Separate paths must be mapped and connected to be used. The classifier does not model traffic volume, parking, intersection complexity, or actual travel speeds. The scores have not been field-validated in Bengaluru and are not measured noise or air pollution. [Bike Ottawa LTS report](https://bikeottawa.ca/wp-content/uploads/2018/05/2018-Bike-Ottawa-Innovative-Mapping-Tools-Level-of-Stress-report.pdf) · [LTS-OSM](https://github.com/mbonsma/LTS-OSM)
+
+For traffic-stress searches the routing penalty is `(stress − 1) / 3`. Dijkstra runs at the same sensitivity values as greenery and the interface returns distinct alternatives. Route scores summarize the estimated stress, with lower values indicating less traffic stress under the pilot rules.
 
 ## Proposed architecture
 
@@ -91,7 +99,7 @@ outputs/                     Existing prototype and project result exports
 
 ## Step 1 baseline
 
-The pilot covers central Bengaluru from 77.579°E to 77.606°E and 12.965°N to 12.985°N, including Cubbon Park and Vidhana Soudha. The [pilot config](config/central-bengaluru.json) sets the bounds, mode speeds, and a 100 m maximum snapping distance. The December 3, 2026 OpenStreetMap extract produced 8,116 nodes and 9,460 street segments. [OpenStreetMap attribution and license](https://www.openstreetmap.org/copyright)
+The pilot covers central Bengaluru from 77.579°E to 77.606°E and 12.965°N to 12.985°N, including Cubbon Park and Vidhana Soudha. The [pilot config](config/central-bengaluru.json) sets the bounds, mode speeds, and a 200 m maximum snapping distance. The planner identifies larger gaps between selected points and the mapped network. The December 3, 2026 OpenStreetMap extract produced 8,116 nodes and 9,460 street segments. [OpenStreetMap attribution and license](https://www.openstreetmap.org/copyright)
 
 The [four verified routes](outputs/step-1-fastest-routes.geojson) can be opened as a vector layer in QGIS. Distances and times cover the routes between the snapped endpoints.
 

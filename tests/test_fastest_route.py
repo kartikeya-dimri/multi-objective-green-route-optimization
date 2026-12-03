@@ -3,9 +3,21 @@ import unittest
 from green_routes.network.osm import build_graph, directions, distance_m
 from green_routes.routing.fastest import fastest_route
 from green_routes.routing.greenery import environmental_routes, greenery_routes
+from green_routes.layers.traffic_stress import attach_traffic_stress, stress
 
 
 class FastestRouteTests(unittest.TestCase):
+    def test_traffic_stress_uses_mode_and_conservative_facilities(self):
+        arterial = {"highway": "primary", "lanes": "4", "sidewalk": "both", "cycleway:right": "lane"}
+        self.assertEqual(stress(arterial, "walk"), 3)
+        self.assertEqual(stress(arterial, "bike"), 4)
+        self.assertEqual(stress({"highway": "primary", "cycleway:both": "track"}, "bike"), 2)
+        self.assertEqual(stress({"highway": "footway", "footway": "crossing"}, "walk"), 3)
+        self.assertEqual(stress({"highway": "residential", "maxspeed": "40 mph"}, "bike"), 4)
+
+    def test_traffic_rejects_mismatched_extract(self):
+        with self.assertRaisesRegex(ValueError, "missing"):
+            attach_traffic_stress(self.graph, {"elements": []})
     def setUp(self):
         config = {
             "bounds": {"west": 77.58, "south": 12.96, "east": 77.61, "north": 12.99},
@@ -50,6 +62,13 @@ class FastestRouteTests(unittest.TestCase):
     def test_rejects_outside_study_area(self):
         with self.assertRaisesRegex(ValueError, "Origin is outside"):
             fastest_route(self.graph, (77.57, 12.97), self.west, "walk")
+
+    def test_snapping_allows_configured_distance_and_rejects_further_point(self):
+        self.graph["config"]["max_snap_distance_m"] = 200
+        route = fastest_route(self.graph, (77.5905, 12.969), self.west, "bike")
+        self.assertGreater(route["properties"]["origin_snap_m"], 100)
+        with self.assertRaisesRegex(ValueError, "Origin has no eligible street"):
+            fastest_route(self.graph, (77.5905, 12.967), self.west, "bike")
 
     def test_greenery_sweep_keeps_fastest_and_one_distinct_detour(self):
         self.graph["greenery"] = {"source": "fixture"}
