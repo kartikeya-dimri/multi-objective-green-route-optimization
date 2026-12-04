@@ -35,6 +35,24 @@ The links show the locations on OpenStreetMap for reference; enter or select the
 
 The table shows rounded values from the routing response; the interface rounds times and greenery to whole numbers. Both examples illustrate estimated surrounding land-cover greenery, rather than observed street-level views. A later graph update or different map click may change these results.
 
+#### Additional cycling demo: Hudson Circle to Vidhana Soudha
+
+This trip provides a larger greenery gain for a small time increase. The location names describe nearby landmarks, rather than exact addresses.
+
+| Endpoint | Coordinates (latitude, longitude) |
+| --- | --- |
+| Start: Hudson Circle area | [12.96677, 77.58737](https://www.openstreetmap.org/?mlat=12.96677&mlon=77.58737#map=18/12.96677/77.58737) |
+| Destination: Vidhana Soudha area | [12.97984, 77.59284](https://www.openstreetmap.org/?mlat=12.97984&mlon=77.59284#map=18/12.97984/77.59284) |
+
+Choose **Cycling** and enter these exact coordinates to reproduce the following results on the current graph:
+
+| Route | Estimated time | Distance | Surrounding greenery | Extra time |
+| --- | ---: | ---: | ---: | ---: |
+| Fastest | 11 min 7 sec | 2.78 km | 1.81% | — |
+| Alternative 1 | 11 min 29 sec | 2.87 km | 35.08% | 23 sec |
+
+The alternative increases estimated greenery by **33.27 percentage points** for approximately **23 seconds** of extra travel time. The interface rounds route times to whole minutes, so both may display as 11 minutes; the extra time is rounded separately.
+
 The server expects `data/processed/central-bengaluru.dynamic-world.json`. Raw and processed data are Git-ignored, so a fresh checkout requires the graph to be rebuilt using the steps below. No API key is needed to run the planner with an existing graph. Earth Engine access is required to create a new Dynamic World export.
 
 ## Architecture
